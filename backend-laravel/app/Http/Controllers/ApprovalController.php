@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Approval;
-use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -55,14 +54,6 @@ class ApprovalController extends Controller
             $approval->approver_id = $user->id;
             $approval->save();
 
-            // Audit log
-            AuditLog::create([
-                'user_id' => $user->id,
-                'action' => 'approval_'.$data['action'],
-                'auditable_type' => $approval->request_type,
-                'auditable_id' => $approval->request_id,
-                'new' => $approval->toArray(),
-            ]);
         } catch (\Throwable $e) {
             Log::error('Approval action error: '.$e->getMessage()."\n".$e->getTraceAsString());
             throw $e;
@@ -75,7 +66,6 @@ class ApprovalController extends Controller
                 if ($data['action'] === 'rejected') {
                     $vac->status = 'rejected';
                     $vac->save();
-                    // TODO: send notification to employee
                 } else {
                     // if all approvals approved, mark request approved
                     $pending = Approval::where('request_type', $approval->request_type)->where('request_id', $approval->request_id)->where('status', 'pending')->count();
@@ -83,16 +73,9 @@ class ApprovalController extends Controller
                     if ($rejected > 0) {
                         $vac->status = 'rejected';
                         $vac->save();
-                        // notify employee
-                        if ($vac->employee && $vac->employee->email) {
-                            $vac->employee->notify(new \App\Notifications\ApprovalStatusChanged($vac));
-                        }
                     } elseif ($pending === 0) {
                         $vac->status = 'approved';
                         $vac->save();
-                        if ($vac->employee && $vac->employee->email) {
-                            $vac->employee->notify(new \App\Notifications\ApprovalStatusChanged($vac));
-                        }
                     }
                 }
             }

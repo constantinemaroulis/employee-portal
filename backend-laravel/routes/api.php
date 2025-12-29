@@ -11,7 +11,7 @@ Route::get('/auth/microsoft/callback', [MicrosoftController::class, 'callback'])
 // Add a simple auth route for approvals for tests (uses default auth guard)
 Route::middleware('auth')->post('/approvals/{id}/action', [App\Http\Controllers\ApprovalController::class, 'action']);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('/me', function (Request $request) { return $request->user(); });
 
     // Paystubs
